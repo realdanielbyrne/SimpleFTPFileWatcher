@@ -1,96 +1,104 @@
 # SimpleFtpFileWatcher
 
-Simple (s)FTP Client and File watcher.  This client will watch a directory for new files, upload these new files to the and SFTP and/or a FTP server, and then Delete or timestamp the uploaded files.
+A lightweight .NET Worker Service that monitors a local directory for new files and automatically uploads them to FTP and/or SFTP servers. After upload, files are either deleted or renamed with a date stamp. Designed to run as a Windows service or as a console application.
 
-SimpleFtpFileWatcher is designed to be run as a Windows service, although it can be run as a 
-console application as well.
+## Features
 
+- Watch a local folder for newly created files
+- Upload to FTP (via FluentFTP) and/or SFTP (via SSH.NET) servers simultaneously
+- Filter by specific filenames or wildcard extensions (e.g., `*.txt`, `*.csv`)
+- Optionally delete files after upload, or rename them with a date stamp
+- Automatic cleanup of renamed files older than 7 days
+- Runs as a Windows service or standalone console app
 
-## Building
+## Prerequisites
 
-This is a dotnet core 3.1 project. [Download](https://dotnet.microsoft.com/download/dotnet-core) and install the dotnet core SDK to build this application.
-[Visual Studio Code](https://code.visualstudio.com/) is reccomended for editing and debugging, but any editor will work. This application was only tested on Windows, but operation on other runtimes should be possible.  
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) or later
 
-SimpleFtpFileWatcher requires the SSH.NET library.  You can restore the required dependencies from the .NET cli.
+## Getting Started
 
-    dotnet restore
+Restore dependencies and build:
 
-To build the application.
+```bash
+dotnet restore
+dotnet build
+```
 
-    dotnet build
+Run as a console application:
 
-
-## Publishing
-
-To build a self contained version of the application for Windows x64.
-
-    dotnet publish --runtime win-x64
-
-To publish this application as a Windows service, copy the publish directory to a directory of your choice, and then install the service using the sc command from an elevated Windows command prompt.
-
-Create the service with
-
-    sc create SimpleFtpFileWatcher binpath="{full path to publish folder}/SimpleFtpFileWatcher.exe"
-
-Start the service with
-
-    sc start SimpleFtpFileWatcher
-
-Stop the service with 
-
-    sc stop SimpleFtpFileWatcher
-
-Delete the service with 
-
-    sc delete SimpleFtpFileWatcher
-
+```bash
+dotnet run
+```
 
 ## Configuration
 
-Configuration is handled in the appsettings.json file.  This section of note is the AppSettings section.  
-Here you can change the local folder to be watched, the remote host, the credentials to the remote host,
-the filenames or file extensions to watch for, and the directory on the remote where the files will be uploaded.
+All settings are in `appsettings.json` under the `AppSettings` section. Sensitive credentials can alternatively be stored using [.NET User Secrets](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets).
 
-      "AppSettings": {
-        "DeleteAfterUpload":"False",
-        "WatchedFolder":"c:\\watched",
-        "FtpRemote": 
-        {
-          "Address":"127.0.0.1",
-          "Username":"tester",
-          "Password":"password",
-          "Type":"ftp",
-          "FilesToWatch":["*.txt"],
-          "RemoteDirectory":""
-        },
-        "SftpRemote":
-        {
-          "Address":"127.0.0.1",
-          "Username":"tester",
-          "Password":"password",
-          "Type":"sftp",
-          "FilesToWatch":["*.csv"],
-          "RemoteDirectory":""
-        }
-      }
+```json
+"AppSettings": {
+  "DeleteAfterUpload": "False",
+  "WatchedFolder": "c:\\watched",
+  "FtpRemote": {
+    "Address": "127.0.0.1",
+    "Username": "tester",
+    "Password": "password",
+    "Type": "ftp",
+    "FilesToWatch": ["*.txt"],
+    "RemoteDirectory": ""
+  },
+  "SftpRemote": {
+    "Address": "127.0.0.1",
+    "Username": "tester",
+    "Password": "password",
+    "Type": "sftp",
+    "FilesToWatch": ["*.csv"],
+    "RemoteDirectory": ""
+  }
+}
+```
 
+| Setting | Description |
+|---------|-------------|
+| `DeleteAfterUpload` | When `True`, deletes the local file after a successful upload. When `False`, renames it with a date stamp (e.g., `report.20240115`). |
+| `WatchedFolder` | Absolute path to the local directory to monitor for new files. |
+| `FtpRemote` / `SftpRemote` | Connection details for each remote server. Leave `Address` empty to disable a protocol. |
+| `Address` | Hostname or IP of the remote server. |
+| `Username` / `Password` | Credentials for the remote server. |
+| `FilesToWatch` | Array of filenames or wildcard patterns (e.g., `["*.txt", "report.csv"]`) to match against new files. |
+| `RemoteDirectory` | Directory on the remote server to upload into. Leave empty for the root directory. |
 
-## Debugging Tools
+## Publishing as a Windows Service
 
-Tested against the two following development servers:
+Build a self-contained executable:
 
-1. [Filezilla Ftp Server](https://filezilla-project.org/download.php?type=server)
-2. [Rebex Tiny Sftp Server](https://labs.rebex.net/tiny-sftp-server)
+```bash
+dotnet publish --runtime win-x64
+```
 
+Then from an **elevated** command prompt, install and manage the service:
+
+```bash
+sc create SimpleFtpFileWatcher binpath="{full path to publish folder}\SimpleFtpFileWatcher.exe"
+sc start SimpleFtpFileWatcher
+sc stop SimpleFtpFileWatcher
+sc delete SimpleFtpFileWatcher
+```
+
+## Development
+
+### Debugging Tools
+
+The `tools/` directory includes bundled test servers for local development:
+
+1. [FileZilla FTP Server](https://filezilla-project.org/download.php?type=server) — FTP testing
+2. [Rebex Tiny SFTP Server](https://labs.rebex.net/tiny-sftp-server) — SFTP testing
 
 ## License
 
-The MIT License (MIT)
-Copyright © 2020 Daniel Byrne
+MIT License - Copyright (c) 2020 Daniel Byrne. See [LICENSE](readme.md#license) for details.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
